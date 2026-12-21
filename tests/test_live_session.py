@@ -150,6 +150,20 @@ class LiveSessionTests(unittest.TestCase):
         tmpfiles = (PROFILE_ROOT / "airootfs/usr/lib/tmpfiles.d/linxira-live-tmpfiles.conf").read_text(encoding="utf-8")
         self.assertIn("/home/installer/.config/kdeglobals", tmpfiles)
 
+    def test_kde_annual_donation_prompt_is_suppressed(self):
+        state = (
+            PROFILE_ROOT
+            / "airootfs/etc/skel/.local/state/plasmashellstaterc"
+        ).read_text(encoding="utf-8")
+        self.assertIn("[ShowDonationMessage]", state)
+        self.assertIn("yearLastSuppressedOrDonated=9999", state)
+        tmpfiles = (
+            PROFILE_ROOT / "airootfs/usr/lib/tmpfiles.d/linxira-live-tmpfiles.conf"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "/home/installer/.local/state/plasmashellstaterc", tmpfiles
+        )
+
     def test_live_session_does_not_lock_or_suspend_on_idle(self):
         tmpfiles = (PROFILE_ROOT / "airootfs/usr/lib/tmpfiles.d/linxira-live-tmpfiles.conf").read_text(encoding="utf-8")
         lock_config = (PROFILE_ROOT / "airootfs/usr/share/linxira/live/kscreenlockerrc").read_text(encoding="utf-8")
