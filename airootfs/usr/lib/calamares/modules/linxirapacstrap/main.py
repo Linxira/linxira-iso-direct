@@ -1096,6 +1096,91 @@ def _defer_online_items(result):
 
 
 
+def _input_method_packages_for_locale(baseline_packages, installer_locale):
+    """2026-11-30: 输入法按安装语言 —— 仅中文(zh_*)保留 Fcitx5 + Rime 组;
+    其余语言过滤。Calamares locale 模块将选择写入
+    globalStorage["locale"] (如 zh_CN.UTF-8)。"""
+    if not isinstance(installer_locale, str) or installer_locale.startswith("zh"):
+        return baseline_packages
+    filtered = [
+        p for p in baseline_packages
+        if not p.startswith(("fcitx", "rime-"))
+    ]
+    if len(filtered) != len(baseline_packages):
+        libcalamares.utils.debug(
+            "linxirapacstrap: non-Chinese locale; skipping Fcitx5/Rime input method packages"
+        )
+    return filtered
+
+
+def _configure_chinese_input_method(root, installer_locale):
+    """2026-12-21: 中文 locale 预配置输入法运行环境（Wayland 原生协议）:
+    - /etc/environment: 仅 XMODIFIERS=@im=fcitx (供 XWayland 应用);
+      GTK_IM_MODULE/QT_IM_MODULE 故意不写，否则 Fcitx5 在 Wayland 下会弹诊断提示。
+    - /etc/skel/.config/fcitx5/profile: 只启用 Rime。
+    - /etc/skel/.config/fcitx5/config: 中文安装默认激活输入法。
+    - /etc/skel/.local/share/fcitx5/rime/default.custom.yaml: 简体 Luna
+      Pinyin 方案 (luna_pinyin_simp)，首次登录由 Rime 部署。
+    KDE Wayland 由 KWin 通过 /etc/skel/.config/kwinrc 的 Virtual Keyboard
+    启动 Fcitx5；COSMIC 等其他桌面由 autostart 启动。失败仅警告不中断安装。"""
+    if not isinstance(installer_locale, str) or not installer_locale.startswith("zh"):
+        return
+    try:
+        environment = os.path.join(root, "etc/environment")
+        os.makedirs(os.path.dirname(environment), exist_ok=True)
+        additions = [
+            "XMODIFIERS=@im=fcitx",
+        ]
+        existing = set()
+        try:
+            with open(environment, encoding="utf-8") as handle:
+                existing = {line.strip() for line in handle}
+        except OSError:
+            pass
+        with open(environment, "a", encoding="utf-8") as handle:
+            for line in additions:
+                if line not in existing:
+                    handle.write(line + "\n")
+        profile = os.path.join(root, "etc/skel/.config/fcitx5/profile")
+        os.makedirs(os.path.dirname(profile), exist_ok=True)
+        with open(profile, "w", encoding="utf-8") as handle:
+            handle.write(
+                "[Groups/0]\n"
+                "Name=Default\n"
+                "Default Layout=us\n"
+                "DefaultIM=rime\n"
+                "\n"
+                "[Groups/0/Items/0]\n"
+                "Name=keyboard-us\n"
+                "Layout=\n"
+                "\n"
+                "[Groups/0/Items/1]\n"
+                "Name=rime\n"
+                "Layout=\n"
+            )
+        config = os.path.join(root, "etc/skel/.config/fcitx5/config")
+        with open(config, "w", encoding="utf-8") as handle:
+            handle.write(
+                "[Behavior]\n"
+                "ActiveByDefault=True\n"
+            )
+        rime_dir = os.path.join(root, "etc/skel/.local/share/fcitx5/rime")
+        os.makedirs(rime_dir, exist_ok=True)
+        with open(os.path.join(rime_dir, "default.custom.yaml"), "w", encoding="utf-8") as handle:
+            handle.write(
+                "patch:\n"
+                "  schema_list:\n"
+                "    - schema: luna_pinyin_simp\n"
+            )
+        libcalamares.utils.debug(
+            "linxirapacstrap: preconfigured fcitx5 (Rime only) for zh locale"
+        )
+    except OSError as error:
+        libcalamares.utils.warning(
+            "linxirapacstrap: fcitx5 preconfiguration failed (will configure manually): " + str(error)
+        )
+
+
 ESP_MOUNTPOINT = "boot/efi"
 PARTITION_SUFFIX = re.compile(r"^(?P<disk>nvme\d+n\d+|mmcblk\d+|loop\d+)p\d+$")
 SIMPLE_DISK = re.compile(r"^(?P<disk>[a-zA-Z]+)\d+$")
@@ -1244,8 +1329,9 @@ def run():
         candidate_packages = _manifest(candidate_manifest)
         desktop_extras_packages = _manifest(desktop_extras_manifest)
         # Calamares locale 模块将选择写入 globalStorage["locale"] (如 zh_CN.UTF-8);
-        # 仍用于中文安装的国内镜像/Flathub 预置，不再用于输入法包筛选。
+        # 用于中文安装的国内镜像/Flathub 预置与输入法包筛选。
         installer_locale = libcalamares.globalstorage.value("locale")
+        baseline_packages = _input_method_packages_for_locale(baseline_packages, installer_locale)
         microcode = _microcode_package()
         if microcode:
             baseline_packages.append(microcode)
@@ -1268,6 +1354,8 @@ def run():
         else:
             # Zeta 是桌面附加套件, 以实际安装基线记录; 服务器/最小安装保持为空。
             baseline_packages.extend(result.get("desktopExtrasPackages", []))
+            # fcitx5 预配置仅对标准基线有意义; 纯 Arch 最小安装无输入法包
+            _configure_chinese_input_method(root, installer_locale)
         # 2026-09-27: 按引导器选择补装包 —— 必须在最小基线切换之后追加,
         # 否则纯 Arch 最小安装(基线整体替换)会把这个包丢掉。
         bootloader_choice = str(

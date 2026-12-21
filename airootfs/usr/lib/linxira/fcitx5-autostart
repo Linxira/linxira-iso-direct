@@ -1,0 +1,11 @@
+#!/bin/sh
+# KWin launches Fcitx 5 itself under KDE Wayland (Virtual Keyboard).
+# Start it from autostart on other desktops (e.g. COSMIC) and KDE X11.
+case ":${XDG_CURRENT_DESKTOP:-}:" in
+    *:KDE:*)
+        if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+            exit 0
+        fi
+        ;;
+esac
+exec /usr/bin/fcitx5

@@ -4,3 +4,7 @@ blurEnabled=true
 [Effect-blur]
 BlurStrength=8
 NoiseStrength=2
+
+[Wayland]
+VirtualKeyboardEnabled=true
+InputMethod[$e]=/usr/share/applications/org.fcitx.Fcitx5.desktop

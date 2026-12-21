@@ -150,6 +150,33 @@ class LiveSessionTests(unittest.TestCase):
         tmpfiles = (PROFILE_ROOT / "airootfs/usr/lib/tmpfiles.d/linxira-live-tmpfiles.conf").read_text(encoding="utf-8")
         self.assertIn("/home/installer/.config/kdeglobals", tmpfiles)
 
+    def test_kde_virtual_keyboard_launches_fcitx(self):
+        kwinrc = (
+            PROFILE_ROOT / "airootfs/etc/skel/.config/kwinrc"
+        ).read_text(encoding="utf-8")
+        self.assertIn("[Wayland]", kwinrc)
+        self.assertIn("VirtualKeyboardEnabled=true", kwinrc)
+        self.assertIn(
+            "InputMethod[$e]=/usr/share/applications/org.fcitx.Fcitx5.desktop",
+            kwinrc,
+        )
+        tmpfiles = (
+            PROFILE_ROOT / "airootfs/usr/lib/tmpfiles.d/linxira-live-tmpfiles.conf"
+        ).read_text(encoding="utf-8")
+        self.assertIn("/home/installer/.config/kwinrc", tmpfiles)
+
+    def test_fcitx_autostart_runs_on_cosmic_but_not_kde_wayland(self):
+        script = (
+            PROFILE_ROOT / "airootfs/usr/lib/linxira/fcitx5-autostart"
+        ).read_text(encoding="utf-8")
+        self.assertIn("XDG_CURRENT_DESKTOP", script)
+        self.assertIn("XDG_SESSION_TYPE", script)
+        self.assertIn("exec /usr/bin/fcitx5", script)
+        desktop = (
+            PROFILE_ROOT / "airootfs/etc/xdg/autostart/org.fcitx.Fcitx5.desktop"
+        ).read_text(encoding="utf-8")
+        self.assertIn("Exec=/usr/lib/linxira/fcitx5-autostart", desktop)
+
     def test_live_session_does_not_lock_or_suspend_on_idle(self):
         tmpfiles = (PROFILE_ROOT / "airootfs/usr/lib/tmpfiles.d/linxira-live-tmpfiles.conf").read_text(encoding="utf-8")
         lock_config = (PROFILE_ROOT / "airootfs/usr/share/linxira/live/kscreenlockerrc").read_text(encoding="utf-8")

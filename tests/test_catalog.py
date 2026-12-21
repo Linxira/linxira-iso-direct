@@ -152,15 +152,19 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(chromium["presentation"]["defaultSelected"])
         self.assertIn("firefox", packages)
         self.assertNotIn("chromium", packages)
-        # 2026-12-21: 输入法不预装；中文用户按需自行安装 Fcitx5 等，避免 KDE 登录提示。
-        self.assertFalse(
-            [p for p in packages if p.startswith(("fcitx", "rime-"))],
-            "input method packages must not be preinstalled",
+        # 2026-12-21: 恢复中文默认预装 Fcitx5 + Rime；Wayland 配置由 KWin / autostart 处理。
+        self.assertTrue(
+            {
+                "fcitx5",
+                "fcitx5-configtool",
+                "fcitx5-rime",
+                "rime-luna-pinyin",
+            }.issubset(packages)
         )
-        self.assertNotIn(
-            "GTK_IM_MODULE=fcitx",
-            (PROFILE_ROOT / "airootfs/etc/environment").read_text(encoding="utf-8").splitlines(),
-        )
+        self.assertNotIn("fcitx5-chinese-addons", packages)
+        environment = (PROFILE_ROOT / "airootfs/etc/environment").read_text(encoding="utf-8")
+        self.assertNotIn("GTK_IM_MODULE=fcitx", environment)
+        self.assertNotIn("QT_IM_MODULE=fcitx", environment)
 
 
 if __name__ == "__main__":

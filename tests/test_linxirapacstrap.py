@@ -320,23 +320,78 @@ class PacstrapSelectionTests(unittest.TestCase):
         self.assertIn("component-uv", result["pendingItems"])
         self.assertNotIn("uv", result["selectedPackages"])
 
-    def test_input_method_is_not_preinstalled(self):
-        # 2026-12-21: 输入法不再预装；中文安装也不再写入 Fcitx 环境变量或配置。
-        packages = set(BASELINE.read_text(encoding="utf-8").splitlines())
-        self.assertFalse(
-            [p for p in packages if p.startswith(("fcitx", "rime-"))],
-            "input method packages must not be preinstalled",
+    def test_input_method_follows_installer_locale(self):
+        # 2026-11-30: 中文安装保留 Fcitx5 + Rime; 非中文过滤
+        baseline = [
+            "base", "fcitx5", "fcitx5-rime",
+            "rime-luna-pinyin", "firefox",
+        ]
+        self.assertEqual(
+            linxirapacstrap._input_method_packages_for_locale(baseline, "zh_CN.UTF-8"),
+            baseline,
         )
-        environment = (PROFILE_ROOT / "airootfs/etc/environment").read_text(encoding="utf-8")
-        for variable in (
-            "GTK_IM_MODULE=fcitx",
-            "QT_IM_MODULE=fcitx",
-            "XMODIFIERS=@im=fcitx",
-        ):
-            self.assertNotIn(variable, environment)
-        self.assertFalse(
-            (PROFILE_ROOT / "airootfs/etc/skel/.config/fcitx5").exists()
+        self.assertEqual(
+            linxirapacstrap._input_method_packages_for_locale(baseline, "en_US.UTF-8"),
+            ["base", "firefox"],
         )
+        self.assertEqual(
+            linxirapacstrap._input_method_packages_for_locale(baseline, None),
+            baseline,
+        )
+
+    def test_chinese_input_method_preconfigured_for_zh_locale(self):
+        # 2026-12-21: zh 安装预写 XMODIFIERS（Wayland 不写 GTK/QT_IM_MODULE）
+        # + skel Fcitx5 profile(仅 Rime) + Rime 简体 Luna Pinyin 方案。
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as root:
+            linxirapacstrap._configure_chinese_input_method(root, "zh_CN.UTF-8")
+            environment = os.path.join(root, "etc/environment")
+            self.assertTrue(os.path.isfile(environment))
+            with open(environment, encoding="utf-8") as handle:
+                content = handle.read()
+            self.assertIn("XMODIFIERS=@im=fcitx", content)
+            self.assertNotIn("GTK_IM_MODULE=fcitx", content)
+            self.assertNotIn("QT_IM_MODULE=fcitx", content)
+            profile = os.path.join(root, "etc/skel/.config/fcitx5/profile")
+            self.assertTrue(os.path.isfile(profile))
+            with open(profile, encoding="utf-8") as handle:
+                profile_content = handle.read()
+            self.assertIn("DefaultIM=rime", profile_content)
+            self.assertIn("Name=rime", profile_content)
+            self.assertNotIn("Name=pinyin", profile_content)
+            config = os.path.join(root, "etc/skel/.config/fcitx5/config")
+            self.assertTrue(os.path.isfile(config))
+            with open(config, encoding="utf-8") as handle:
+                config_content = handle.read()
+            self.assertIn("[Behavior]", config_content)
+            self.assertIn("ActiveByDefault=True", config_content)
+            schema = os.path.join(
+                root, "etc/skel/.local/share/fcitx5/rime/default.custom.yaml"
+            )
+            self.assertTrue(os.path.isfile(schema))
+            with open(schema, encoding="utf-8") as handle:
+                self.assertIn("luna_pinyin_simp", handle.read())
+
+    def test_chinese_input_method_skipped_for_non_zh_locale(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as root:
+            linxirapacstrap._configure_chinese_input_method(root, "en_US.UTF-8")
+            self.assertFalse(
+                os.path.exists(os.path.join(root, "etc/environment"))
+            )
+            self.assertFalse(
+                os.path.exists(os.path.join(root, "etc/skel/.config/fcitx5/profile"))
+            )
+            self.assertFalse(
+                os.path.exists(os.path.join(root, "etc/skel/.config/fcitx5/config"))
+            )
+            self.assertFalse(
+                os.path.exists(
+                    os.path.join(root, "etc/skel/.local/share/fcitx5/rime/default.custom.yaml")
+                )
+            )
 
     def test_catalog_drift_fails_closed(self):
         selection = self.selection()
