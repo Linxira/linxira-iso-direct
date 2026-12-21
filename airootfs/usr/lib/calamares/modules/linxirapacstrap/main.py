@@ -793,13 +793,13 @@ _TARGET_REPOS = (
     (
         "[linxira]\n"
         "SigLevel = Required DatabaseOptional\n"
-        "Server = https://linxira-os.github.io/linxira-packages/$arch"
+        "Server = https://linxira.github.io/linxira-packages/$arch"
     ),
     # Zeta 只随桌面安装; 服务器/最小安装不登记这个仓库。
     (
         "[linxira-zeta]\n"
         "SigLevel = Required DatabaseOptional\n"
-        "Server = https://linxira-os.github.io/packages/zeta/$arch"
+        "Server = https://linxira.github.io/packages/zeta/$arch"
     ),
 )
 
@@ -1484,7 +1484,7 @@ def run():
                         result = _defer_online_items(result)
 
     # 在线事务只在官方 core/extra/multilib 上进行, 排除官方 [linxira] 仓库,
-    # 避免安装期 sync 依赖 linxira-os.github.io 的可达性. 事务完成后才写入
+    # 避免安装期 sync 依赖 linxira.github.io 的可达性. 事务完成后才写入
     # [linxira], 供首启后的 linxira-update 跟踪自建包.
     # 2026-09-20: 「纯 Arch 最小安装」不启用 [linxira] 仓库/预同步 —— 纯原生。
     if not result.get("minimalBaseline"):

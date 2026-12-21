@@ -3,7 +3,7 @@
 
 iso_name="linxira"
 iso_label="LINXIRA_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="Linxira OS <https://linxira-os.github.io>"
+iso_publisher="Linxira OS <https://linxira.github.io>"
 iso_application="Linxira OS Graphical Installer"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="linxira"

@@ -43,7 +43,7 @@ official [linxira] repository first — see below):
 
 `scripts/fetch-linxira-packages.sh` downloads the full self-built package closure,
 including the desktop-only Zeta suite and its two payloads, from the official
-`https://linxira-os.github.io/linxira-packages/x86_64` repository (and the
+`https://linxira.github.io/linxira-packages/x86_64` repository (and the
 `linxira-zeta` repository for Zeta), so the official build is reproducible from
 released artifacts. Local `.pkg.tar.zst` paths remain supported for third-party
 packages that were cached locally; Linxira self-built packages should normally
@@ -157,7 +157,7 @@ partial-upgrade inconsistency) followed by a `pacman -S --needed` transaction
 for the online selections. The install-time online transaction runs against
 core/extra/multilib only; the official `[linxira]` repository is appended to the
 target only after the online transaction, so installation never depends on
-linxira-os.github.io availability. Unsupported providers and review or
+linxira.github.io availability. Unsupported providers and review or
 license-deferred selections are recorded as explicitly deferred for Completion
 instead.
 Legacy

@@ -559,14 +559,14 @@ class PacstrapSelectionTests(unittest.TestCase):
             contents = config.read_text(encoding="utf-8")
             self.assertIn("[linxira]", contents)
             self.assertIn("SigLevel = Required DatabaseOptional", contents)
-            self.assertIn("https://linxira-os.github.io/linxira-packages/$arch", contents)
+            self.assertIn("https://linxira.github.io/linxira-packages/$arch", contents)
             self.assertNotIn("[linxira-zeta]", contents)
             linxirapacstrap._enable_target_linxira_repo(
                 Path(directory), include_zeta=True
             )
             contents = config.read_text(encoding="utf-8")
             self.assertIn("[linxira-zeta]", contents)
-            self.assertIn("https://linxira-os.github.io/packages/zeta/$arch", contents)
+            self.assertIn("https://linxira.github.io/packages/zeta/$arch", contents)
             linxirapacstrap._enable_target_linxira_repo(
                 Path(directory), include_zeta=True
             )

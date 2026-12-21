@@ -18,7 +18,7 @@ class OsReleaseTests(unittest.TestCase):
     def test_links_point_at_the_project(self):
         for line in (
             'HOME_URL="https://github.com/Linxira-OS"',
-            'DOCUMENTATION_URL="https://linxira-os.github.io"',
+            'DOCUMENTATION_URL="https://linxira.github.io"',
             'SUPPORT_URL="https://github.com/Linxira-OS"',
             'BUG_REPORT_URL="https://github.com/Linxira-OS/linxira-os/issues"',
         ):

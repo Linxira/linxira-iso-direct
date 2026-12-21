@@ -11,9 +11,9 @@
     <p>The Linxira installer configures Calamares to install the base system, reviewed offline software, and selected official online packages into the target system before first boot.</p>
   </description>
   <developer id="org.linxira"><name>Linxira OS contributors</name></developer>
-  <url type="homepage">https://linxira-os.github.io/</url>
+  <url type="homepage">https://linxira.github.io/</url>
   <url type="vcs-browser">https://github.com/Linxira-OS/linxira-iso-direct</url>
   <url type="bugtracker">https://github.com/Linxira-OS/linxira-iso-direct/issues</url>
-  <url type="help">https://linxira-os.github.io/linxira-wiki/</url>
+  <url type="help">https://linxira.github.io/linxira-wiki/</url>
   <content_rating type="oars-1.1" />
 </component>
