@@ -135,7 +135,6 @@ def run():
             _copy_file("/usr/share/konsole/Linxira.profile", root)
             _copy_file("/etc/skel/.config/kdeglobals", root)
             _copy_file("/etc/skel/.config/kwinrc", root)
-            _copy_file("/etc/skel/.local/state/plasmashellstaterc", root)
             _install_target_plasma_layout(
                 "/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc",
                 root,
