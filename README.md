@@ -126,6 +126,10 @@ source catalog.
 
 - **Bio SDK is never preinstalled.** `linxira-bio-sdk*` is forbidden in the
   target and candidate manifests and is not part of the build artifact set.
+- **AI runtime baseline.** `target-packages.x86_64` includes `nodejs`, `npm`,
+  and `bun` so npm-distributed AI/developer tools and Bun-native agents work
+  offline out of the box (ADR 0005). The pure-Arch minimal baseline and the
+  live installer keep their previous package sets.
 - **Zeta is desktop-only.** `desktop-packages.x86_64` contains
   `linxira-zeta`, `linxira-zeta-c-bin`, and `linxira-zeta-ide`. The installer
   appends that manifest only when the selected Catalog desktop is
@@ -205,10 +209,11 @@ bash scripts/validate-calamares-config.sh \
 ## Build philosophy (构建思路)
 
 1. **Fully offline installable.** The ISO embeds the exact target package
-   closure (808 packages, ~2.2 GB) under `/opt/linxira/offline-repo`. Pacstrap
-   installs the complete system from this local file:// repository, so a user
-   with no network can install a full, standard, usable system. This is the
-   core differentiator vs. CachyOS (which fetches desktop packages online).
+   closure (the build prints the current package count and size) under
+   `/opt/linxira/offline-repo`. Pacstrap installs the complete system from this
+   local file:// repository, so a user with no network can install a full,
+   standard, usable system. This is the core differentiator vs. CachyOS (which
+   fetches desktop packages online).
 2. **Dual-kernel fallback.** `linux` (rolling) + `linux-lts` (fallback) + both
    headers are always installed (same strategy as CachyOS). GRUB shows both
    flat (`GRUB_DISABLE_SUBMENU=false`), so a broken rolling kernel can be
@@ -225,7 +230,7 @@ bash scripts/validate-calamares-config.sh \
 ## Build pipeline (构建逻辑)
 
 ```
-1. Download target closure (804-808 packages) from CN mirror (aliyun)
+1. Download the resolved target closure from CN mirror (aliyun)
    → build-scoped cache  .linxira-package-cache
 2. Link only the resolved target closure (pacman `--print`) into the offline-repo
    → airootfs/opt/linxira/offline-repo  (repo-add: linxira-offline.db)

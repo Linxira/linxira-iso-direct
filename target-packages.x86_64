@@ -56,6 +56,12 @@ plymouth
 power-profiles-daemon
 python
 pyside6
+# AI-native runtime baseline: npm-distributed AI/developer tools and
+# Bun-native agents (including the upstream @linxiraos/* npm packages).
+# Standard target baseline only; live ISO and pure-Arch minimal stay unchanged.
+nodejs
+npm
+bun
 # Agent accessibility / automation baseline: AT-SPI tree, Orca, Wayland input,
 # clipboard and the Qt Wayland platform plugin (COSMIC does not pull it).
 at-spi2-core
