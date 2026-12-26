@@ -271,11 +271,11 @@ class LiveSessionTests(unittest.TestCase):
         urls = {item.attrib.get("type"): item.text for item in root.findall("url")}
         self.assertEqual(
             urls["vcs-browser"],
-            "https://github.com/Linxira-OS/linxira-iso-direct",
+            "https://github.com/Linxira/linxira-iso-direct",
         )
         self.assertEqual(
             urls["bugtracker"],
-            "https://github.com/Linxira-OS/linxira-iso-direct/issues",
+            "https://github.com/Linxira/linxira-iso-direct/issues",
         )
 
     def test_installer_branding_is_linxira_rolling_release(self):

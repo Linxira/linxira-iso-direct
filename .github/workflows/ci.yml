@@ -18,27 +18,27 @@ jobs:
           path: linxira-iso-direct
       - uses: actions/checkout@v4
         with:
-          repository: Linxira-OS/linxira-catalog
+          repository: Linxira/linxira-catalog
           path: linxira-catalog
       - uses: actions/checkout@v4
         with:
-          repository: Linxira-OS/linxira-package-center
+          repository: Linxira/linxira-package-center
           path: linxira-package-center
       - uses: actions/checkout@v4
         with:
-          repository: Linxira-OS/linxira-component-manager
+          repository: Linxira/linxira-component-manager
           path: linxira-component-manager
       - uses: actions/checkout@v4
         with:
-          repository: Linxira-OS/linxira-config-hub
+          repository: Linxira/linxira-config-hub
           path: linxira-config-hub
       - uses: actions/checkout@v4
         with:
-          repository: Linxira-OS/linxira-welcome
+          repository: Linxira/linxira-welcome
           path: linxira-welcome
       - uses: actions/checkout@v4
         with:
-          repository: Linxira-OS/linxira-artwork
+          repository: Linxira/linxira-artwork
           path: linxira-artwork
       - uses: actions/setup-python@v5
         with:
