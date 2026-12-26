@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: %s --shelly-package PATH --calamares-package PATH --artwork-package PATH --catalog-package PATH --components-package PATH --component-manager-package PATH --completion-agent-package PATH --config-hub-package PATH --package-center-package PATH --gaming-manager-package PATH --hwd-detector-package PATH --hardware-driver-manager-package PATH --recovery-diagnostics-package PATH --crash-watch-package PATH --hooks-package PATH --kernel-manager-package PATH --update-package PATH --welcome-package PATH --keyring-package PATH --wiki-package PATH --plymouth-theme-directory PATH (--zeta-package PATH --zeta-package PATH --zeta-package PATH | --zeta-package-dir DIR) [--output DIRECTORY] [--sign --signing-key FINGERPRINT [--gnupg-home DIR]]\n' "${0##*/}" >&2
+  printf 'Usage: %s --shelly-package PATH --calamares-package PATH --artwork-package PATH --catalog-package PATH --components-package PATH --component-manager-package PATH --completion-agent-package PATH --config-hub-package PATH --package-center-package PATH --gaming-manager-package PATH --hwd-detector-package PATH --hardware-driver-manager-package PATH --recovery-diagnostics-package PATH --crash-watch-package PATH --hooks-package PATH --kernel-manager-package PATH --update-package PATH --welcome-package PATH --keyring-package PATH --plymouth-theme-directory PATH (--zeta-package PATH | --zeta-package-dir DIR) [--output DIRECTORY] [--sign --signing-key FINGERPRINT [--gnupg-home DIR]]\n' "${0##*/}" >&2
 }
 
 profile_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -20,14 +20,13 @@ hwd_detector_package=''
 hardware_driver_manager_package=''
 recovery_diagnostics_package=''
 crash_watch_package=''
-zeta_packages=()
+zeta_package=''
 zeta_package_dir=''
 hooks_package=''
 kernel_manager_package=''
 update_package=''
 welcome_package=''
 keyring_package=''
-wiki_package=''
 plymouth_theme_directory=''
 output_dir="${profile_dir}/out"
 sign_build=''
@@ -98,7 +97,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     --zeta-package)
       [[ $# -ge 2 ]] || usage
-      zeta_packages+=("$2")
+      zeta_package=$2
       shift 2
       ;;
     --zeta-package-dir)
@@ -139,11 +138,6 @@ while [[ $# -gt 0 ]]; do
     --keyring-package)
       [[ $# -ge 2 ]] || usage
       keyring_package=$2
-      shift 2
-      ;;
-    --wiki-package)
-      [[ $# -ge 2 ]] || usage
-      wiki_package=$2
       shift 2
       ;;
     --plymouth-theme-directory)
@@ -200,7 +194,6 @@ if [[ -z "$shelly_package" || ! -f "$shelly_package" ||
       -z "$update_package" || ! -f "$update_package" ||
       -z "$welcome_package" || ! -f "$welcome_package" ||
       -z "$keyring_package" || ! -f "$keyring_package" ||
-      -z "$wiki_package" || ! -f "$wiki_package" ||
       -z "$plymouth_theme_directory" ||
       ! -f "$plymouth_theme_directory/linxira.plymouth" ||
       ! -f "$plymouth_theme_directory/watermark.png" ||
@@ -254,41 +247,15 @@ validate_package_version() {
     exit 1
   fi
 }
-validate_zeta_packages() {
-  local artifact name version suite='' c_bin='' ide=''
-  (( $# == 3 )) || {
-    printf 'The Zeta desktop bundle needs exactly three artifacts: the suite meta package, c-bin, and ide.\n' >&2
-    exit 1
-  }
-  for artifact in "$@"; do
-    read -r name version < <(pacman -Qp "$artifact")
-    case "$name" in
-      linxira-zeta) suite=$artifact ;;
-      linxira-zeta-c-bin) c_bin=$artifact ;;
-      linxira-zeta-ide) ide=$artifact ;;
-      *)
-        printf 'Unexpected Zeta bundle artifact: %s\n' "$name" >&2
-        exit 1
-        ;;
-    esac
-  done
-  [[ -n "$suite" && -n "$c_bin" && -n "$ide" ]] || {
-    printf 'The Zeta desktop bundle must contain linxira-zeta, linxira-zeta-c-bin, and linxira-zeta-ide.\n' >&2
-    exit 1
-  }
-  # The suite package is dependency-only; its payload packages carry the
-  # commands. Requiring both payloads here keeps the offline repo complete
-  # even when upstream metadata lags behind the package repository.
-  if ! bsdtar -xOf "$suite" .PKGINFO | grep -q '^depend = linxira-zeta-c-bin'; then
-    printf 'The Zeta suite package does not depend on linxira-zeta-c-bin.\n' >&2
-    exit 1
-  fi
-  if ! bsdtar -xOf "$suite" .PKGINFO | grep -q '^depend = linxira-zeta-ide'; then
-    printf 'The Zeta suite package does not depend on linxira-zeta-ide; the desktop bundle would be incomplete.\n' >&2
-    exit 1
-  fi
-  validate_package_artifact "$c_bin" linxira-zeta-c-bin usr/bin/zetacode
-  validate_package_artifact "$ide" linxira-zeta-ide usr/bin/zetaide
+validate_zeta_package() {
+  local artifact=$1
+  validate_package_artifact "$artifact" linxira-zeta-terminal \
+    opt/linxira-zeta-terminal/zeta-terminal \
+    opt/linxira-zeta-terminal/zetacode \
+    usr/bin/zeta-terminal \
+    usr/share/applications/linxira-zeta-terminal.desktop \
+    usr/share/icons/hicolor/256x256/apps/linxira-zeta-terminal.png \
+    usr/share/licenses/linxira-zeta-terminal/LICENSE
 }
 command -v mkarchiso >/dev/null
 command -v pacman >/dev/null
@@ -316,31 +283,32 @@ hardware_driver_manager_package=$(realpath "$hardware_driver_manager_package")
 recovery_diagnostics_package=$(realpath "$recovery_diagnostics_package")
 crash_watch_package=$(realpath "$crash_watch_package")
 if [[ -n "$zeta_package_dir" ]]; then
-  [[ ${#zeta_packages[@]} -eq 0 ]] || {
+  [[ -z "$zeta_package" ]] || {
     printf 'Use either --zeta-package or --zeta-package-dir, not both.\n' >&2
     exit 1
   }
   zeta_package_dir=$(realpath "$zeta_package_dir")
-  mapfile -t zeta_packages < <(
+  mapfile -t zeta_matches < <(
     find "$zeta_package_dir" -maxdepth 1 -type f \
-      \( -name 'linxira-zeta-[0-9]*.pkg.tar.zst' \
-         -o -name 'linxira-zeta-c-bin-*.pkg.tar.zst' \
-         -o -name 'linxira-zeta-ide-*.pkg.tar.zst' \) -print | sort
+      -name 'linxira-zeta-terminal-*.pkg.tar.zst' -print | sort
   )
+  if [[ ${#zeta_matches[@]} -ne 1 ]]; then
+    printf 'The desktop Zeta package requires exactly one linxira-zeta-terminal artifact in %s (found %d).\n' \
+      "$zeta_package_dir" "${#zeta_matches[@]}" >&2
+    exit 1
+  fi
+  zeta_package=${zeta_matches[0]}
 fi
-if [[ ${#zeta_packages[@]} -eq 0 ]]; then
-  printf 'The desktop Zeta bundle requires --zeta-package-dir or three --zeta-package paths.\n' >&2
+if [[ -z "$zeta_package" ]]; then
+  printf 'The desktop Zeta package requires --zeta-package-dir or --zeta-package pointing to linxira-zeta-terminal.\n' >&2
   exit 1
 fi
-for index in "${!zeta_packages[@]}"; do
-  zeta_packages[$index]=$(realpath "${zeta_packages[$index]}")
-done
+zeta_package=$(realpath "$zeta_package")
 hooks_package=$(realpath "$hooks_package")
 kernel_manager_package=$(realpath "$kernel_manager_package")
 update_package=$(realpath "$update_package")
 welcome_package=$(realpath "$welcome_package")
 keyring_package=$(realpath "$keyring_package")
-wiki_package=$(realpath "$wiki_package")
 plymouth_theme_directory=$(realpath "$plymouth_theme_directory")
 validate_package_artifact "$shelly_package" shelly
 validate_package_artifact "$calamares_package" calamares \
@@ -374,11 +342,6 @@ validate_package_artifact "$components_package" linxira-components \
   usr/share/dbus-1/system-services/org.linxira.Components1.service \
   usr/share/polkit-1/actions/org.linxira.components.policy \
   usr/share/licenses/linxira-components/LICENSE
-validate_package_artifact "$wiki_package" linxira-wiki \
-  usr/bin/linxira-wiki \
-  usr/share/linxira/wiki/ai/manifest.json \
-  usr/share/linxira/wiki/docs/index.md \
-  usr/share/licenses/linxira-wiki/LICENSE
 validate_package_version "$components_package" 0.8.3-4
 validate_package_artifact "$component_manager_package" linxira-component-manager \
   usr/bin/linxira-component-manager \
@@ -433,10 +396,10 @@ if ! bsdtar -tf "$crash_watch_package" | grep -q 'linxira_crash_watch/skills/dia
   printf 'The crash-watch artifact does not contain the diagnose-crash skill.\n' >&2
   exit 1
 fi
-# Zeta is a desktop-only bundle. The suite meta package installs no files;
-# zetacode and zetaide are its required payloads. Server/minimal installs do
-# not select this bundle, and the WSL rootfs excludes the family outright.
-validate_zeta_packages "${zeta_packages[@]}"
+# Zeta Terminal is a desktop-only package. Agent (zetacode) and IDE are
+# installed and updated by Terminal itself after first boot; server/minimal
+# installs do not select it, and the WSL rootfs excludes the family outright.
+validate_zeta_package "$zeta_package"
 validate_package_artifact "$hooks_package" linxira-hooks \
   usr/bin/linxira-update-initramfs \
   usr/share/licenses/linxira-hooks/LICENSE
@@ -592,8 +555,7 @@ package_artifacts=(
   "$update_package"
   "$welcome_package"
   "$keyring_package"
-  "$wiki_package"
-  "${zeta_packages[@]}"
+  "$zeta_package"
 )
 repo_artifacts=()
 for artifact in "${package_artifacts[@]}"; do

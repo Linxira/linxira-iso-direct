@@ -170,7 +170,7 @@ class PacstrapSelectionTests(unittest.TestCase):
         self.assertIn("linxira-welcome", result_plain["baselinePackages"])
 
     def test_desktop_extras_follow_only_desktop_selections(self):
-        extras = ["linxira-zeta", "linxira-zeta-c-bin", "linxira-zeta-ide"]
+        extras = ["linxira-zeta-terminal"]
         desktops = ["desktop-plasma", "desktop-cosmic"]
 
         def select(requests):

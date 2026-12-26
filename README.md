@@ -42,17 +42,20 @@ official [linxira] repository first — see below):
 ```
 
 `scripts/fetch-linxira-packages.sh` downloads the full self-built package closure,
-including the desktop-only Zeta suite and its two payloads, from the official
+including the desktop-only `linxira-zeta-terminal` package, from the official
 `https://linxira.github.io/linxira-packages/x86_64` repository (and the
-`linxira-zeta` repository for Zeta), so the official build is reproducible from
+`linxira-zeta` repository for Zeta Terminal), so the official build is reproducible from
 released artifacts. Local `.pkg.tar.zst` paths remain supported for third-party
 packages that were cached locally; Linxira self-built packages should normally
 come from the official repo.
 
-The Zeta bundle is mandatory: use `--zeta-package-dir` with the fetch output, or
-pass three explicit `--zeta-package` paths for the suite meta package,
-`linxira-zeta-c-bin`, and `linxira-zeta-ide`. The build verifies the suite's
-dependencies and both payload commands before packing anything.
+The Zeta Terminal package is mandatory for desktop builds: use
+`--zeta-package-dir` with the fetch output, or pass one `--zeta-package` path
+for `linxira-zeta-terminal`. The build verifies the Terminal package contents
+(`zeta-terminal`, `zetacode`, desktop entry, icon and license) before packing
+anything. Zeta Agent (`zetacode`) and Zeta IDE are installed and managed by
+Terminal itself after first boot (network required); they are not bundled as
+separate pacman packages in the ISO.
 
 ## Release signing
 
@@ -125,24 +128,30 @@ source catalog.
 ## Product inclusion policy
 
 - **Bio SDK is never preinstalled.** `linxira-bio-sdk*` is forbidden in the
-  target and candidate manifests and is not part of the build artifact set.
+  target and candidate manifests and is not part of the build artifact set; it
+  is available as an optional Catalog entry.
+- **Knowledge base is optional.** `linxira-wiki` is no longer part of the
+  default target baseline, fetch default set, or build inputs; install it from
+  the official package repository when desired. `linxira-knowledge-base` is not
+  shipped in the ISO.
 - **AI runtime baseline.** `target-packages.x86_64` includes `nodejs`, `npm`,
   and `bun` so npm-distributed AI/developer tools and Bun-native agents work
   offline out of the box (ADR 0005). The pure-Arch minimal baseline and the
   live installer keep their previous package sets.
-- **Zeta is desktop-only.** `desktop-packages.x86_64` contains
-  `linxira-zeta`, `linxira-zeta-c-bin`, and `linxira-zeta-ide`. The installer
-  appends that manifest only when the selected Catalog desktop is
-  `desktop-plasma` or `desktop-cosmic`; server and minimal installs do not
-  receive it. The packaged suite's own dependency metadata is checked at build
-  time, and the installed system registers `[linxira-zeta]` only when the
-  bundle was installed.
+- **Zeta Terminal is desktop-only.** `desktop-packages.x86_64` contains
+  `linxira-zeta-terminal`. The installer appends that manifest only when the
+  selected Catalog desktop is `desktop-plasma` or `desktop-cosmic`; server and
+  minimal installs do not receive it. Terminal's welcome flow explains that
+  Zeta Agent and Zeta IDE are installed and updated by Terminal itself and
+  require network access; Terminal itself updates through the `[linxira-zeta]`
+  pacman repository, which the target registers only when the bundle was
+  installed.
 - **WSL excludes both families.** `linxira-wsl` rejects `linxira-zeta*` and
   `linxira-bio-sdk*` before and after package installation.
-- The full suite ships in the ISO's offline repository so desktop installs do
-  not require network access. This costs roughly 213 MiB compressed
-  (`c-bin` ~194 MiB + IDE ~19 MiB) even before Zeta Terminal; that is why it
-  is not part of the server, minimal, or WSL scopes.
+- Only Zeta Terminal ships in the ISO's offline repository; the much larger
+  Agent and IDE payloads are no longer bundled, and offline first boot contains
+  Terminal only. That keeps the desktop scope small while leaving server,
+  minimal, and WSL scopes unchanged.
 
 The current Calamares slice supports an unencrypted, GPT, Btrfs installation
 with the documented subvolumes, GRUB, `linux` plus `linux-lts`, Plasma, and
@@ -150,9 +159,9 @@ Shelly. It validates required packages, kernels, GRUB configuration, Btrfs
 mounts, and absence of live-installer content before reporting success.
 
 The installer uses a fixed offline Plasma baseline, a separate reviewed
-offline candidate manifest, and the desktop-only Zeta manifest. The repository
+offline candidate manifest, and the desktop-only Zeta Terminal manifest. The repository
 contains their dependency union; pacstrap adds eligible included artifacts
-selected through Catalog v3 plus the Zeta bundle only for Plasma/COSMIC.
+selected through Catalog v3 plus Zeta Terminal only for Plasma/COSMIC.
 Reviewed official Arch selections marked online-only are installed into the
 Calamares target before reboot. After the offline baseline initializes the
 target's official pacman configuration, mirrors, and keyring, Calamares runs a

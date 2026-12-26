@@ -65,11 +65,11 @@ class WorkspaceGuardInstallTests(unittest.TestCase):
         for forbidden in ("root_disk", "root_source", "pick_disk", "lsblk", "partx", "blkid"):
             self.assertNotIn(forbidden, source)
 
-    def test_official_handbook_ships_on_the_iso(self):
+    def test_official_handbook_is_optional_not_in_baseline(self):
         packages = [
             line.strip()
             for line in TARGET_PACKAGES.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.lstrip().startswith("#")
         ]
-        self.assertIn("linxira-wiki", packages)
+        self.assertNotIn("linxira-wiki", packages)
         self.assertEqual(len(packages), len(set(packages)), "target package list has duplicates")

@@ -316,7 +316,7 @@ class LiveSessionTests(unittest.TestCase):
         self.assertNotIn("archiso", target_packages)
 
     def test_zeta_is_desktop_only_and_bio_sdk_stays_forbidden(self):
-        # 产品策略: Zeta 只随桌面安装, 通过 linxira-zeta 全家桶进入目标系统;
+        # 产品策略: 桌面只预装 Zeta Terminal; Agent/IDE 由 Terminal 自身管理安装。
         # bio-sdk 不进任何默认系统。目标清单本身不应无条件包含二者。
         target_packages = set(TARGET_PACKAGES.read_text(encoding="utf-8").splitlines())
         candidate_packages = set(
@@ -327,20 +327,17 @@ class LiveSessionTests(unittest.TestCase):
             for line in DESKTOP_PACKAGES.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.lstrip().startswith("#")
         }
-        self.assertNotIn("linxira-zeta", target_packages)
-        self.assertNotIn("linxira-zeta", candidate_packages)
+        self.assertNotIn("linxira-zeta-terminal", target_packages)
+        self.assertNotIn("linxira-zeta-terminal", candidate_packages)
         self.assertNotIn("linxira-bio-sdk", target_packages)
         self.assertNotIn("linxira-bio-sdk", candidate_packages)
-        self.assertEqual(
-            desktop_packages,
-            {"linxira-zeta", "linxira-zeta-c-bin", "linxira-zeta-ide"},
-        )
+        self.assertEqual(desktop_packages, {"linxira-zeta-terminal"})
         build = BUILD_SCRIPT.read_text(encoding="utf-8")
         self.assertIn("grep -E '^linxira-bio-sdk(-|$)'", build)
         self.assertIn("--zeta-package-dir DIR", build)
         self.assertIn("desktop-packages.x86_64", build)
         self.assertIn('target_packages+=("${desktop_packages[@]}")', build)
-        self.assertIn('validate_zeta_packages "${zeta_packages[@]}"', build)
+        self.assertIn('validate_zeta_package "$zeta_package"', build)
         target_config = (
             PROFILE_ROOT
             / "airootfs/usr/lib/calamares/modules/linxirapacstrap/main.py"

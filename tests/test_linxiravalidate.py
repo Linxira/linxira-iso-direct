@@ -436,9 +436,10 @@ class InstalledSystemValidationTests(unittest.TestCase):
     def test_plasma_selection_requires_plasma_exclusive_packages(self):
         queried = []
         result = self._run_validator(["desktop-plasma"], queried)
-        self.assertIn("linxira-zeta", queried)
-        self.assertIn("linxira-zeta-c-bin", queried)
-        self.assertIn("linxira-zeta-ide", queried)
+        self.assertIn("linxira-zeta-terminal", queried)
+        self.assertNotIn("linxira-zeta", queried)
+        self.assertNotIn("linxira-zeta-c-bin", queried)
+        self.assertNotIn("linxira-zeta-ide", queried)
         self.assertIn("kinfocenter", queried)
         self.assertIn("plasma-systemmonitor", queried)
         self.assertIn("xdg-desktop-portal-kde", queried)

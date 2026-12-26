@@ -4,10 +4,8 @@
 # desktop-plasma or desktop-cosmic. Server and minimal installs do not receive
 # them, and the WSL rootfs excludes the same package family.
 #
-# Zeta is a bundled desktop product, not a system baseline package. The suite
-# meta package plus its two payloads are listed explicitly so the offline
-# repository always contains the complete bundle, even if upstream package
-# metadata lags behind.
-linxira-zeta
-linxira-zeta-c-bin
-linxira-zeta-ide
+# Zeta Terminal is the bundled desktop product, not a system baseline package.
+# It manages Zeta Agent (zetacode) and Zeta IDE itself; those are installed by
+# Terminal after first boot (network required) instead of being shipped as
+# separate pacman packages in the ISO.
+linxira-zeta-terminal
